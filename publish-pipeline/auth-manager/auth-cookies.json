@@ -1,0 +1,253 @@
+{
+  "_doc": "各平台「认证态关键 Cookie」——决定登录是否有效的那几个。9876 卡片「预计到期」= 这些 Cookie 在 profiles/<企业>/<平台>/Default/Network/Cookies 里真实 expires_utc 的最小值（最先失守的那个）；若这些 Cookie 全是会话级（expires_utc=0）则显示「会话级登录态」。python(scripts/session-expiry.py) 读库、node(auth-manager/session-expiry.js) 在库被活动实例独占时走 CDP 兜底，两边都读本文件——勿各自硬编码。",
+  "_measured": "2026-09-14 全量实测：TTL 由 Cookies 表的 (expires_utc - creation_utc) 反推，即平台自己声明的有效期。复测命令见 AGENTS.md「登录态真实有效期」节。",
+  "_rules": {
+    "计算规则": "预计到期 = min(① Cookie 声明到期, ② 会话建立/续期时间 + 实战上限)。① 由本文件 cookies 名单+domains 过滤后取最小 expires_utc 得出（python 读库 / node 走 CDP）；② 的「实战上限」= 该平台 evidence 中**有可引用依据**的时长，无依据就不设上限（宁缺勿造，代码见 session-expiry.js 的 HORIZON_DAYS 与 view()）。",
+    "horizonDays": 90,
+    "为什么要可信窗": "实测 2026-09-14 联网调研结论：平台声明的长寿命（百家号 BDUSS 400 天、知乎 z_c0 180 天、小红书 web_session 365 天）是 **Cookie 的 Max-Age**，不等于登录态一定活到那天——风控（异地/多设备/高频/新设备）会强制下线，服务端会话也可能独立失效。反过来，社区传的『几天就失效』多出自高频抓取场景（如 MediaCrawler 给小红书/抖音配的 ttl 2 小时是**刷新调度间隔**，不是 Cookie 寿命）。B站是唯一取到权威依据的平台：cookie_refresh.md 用真实 Set-Cookie 证实 SESSDATA 180 天、且**不会自动滑动续期**。结论=日期只当上限用，剩余超过 horizonDays(90) 时不给具体日期，改说「登录态长效（声明至 X）」，避免造出「精确到天」的错觉。",
+    "滑动续期": "B站确证【不滑动】（不调 cookie/refresh 就一直是原到期时间）；搜狐/公众号实测随使用会被平台重新下发（本机已连续使用 22.8 / 13.9 天未掉线，远长于其声明的 14 / 6 天）→ 这两个平台卡片上的日期是「最近一次声明」，持续使用会往后走，不是硬期限。",
+    "任何日期都只是上限": "公众号还会出现双层会话（页面 Cookie 活着但发文接口会话已死）、顺企服务端约 1 小时就掉——发布链路每篇开头仍会实测登录态，卡片日期不替代它。"
+  },
+  "_rule": "清单填写铁律：①只列会因它失效而掉线的 Cookie：设备指纹/统计/CSRF（ttwid、HMACCOUNT、_ga、csrf_session_id 等）一律不入列；②`domains` 必须限定该平台自己的域——同名 Cookie 会散落在别的站点上（实测百家号的 BDUSS 还挂在 .yoojia.com/.apollo.auto、微博的 SUBP 还挂在 .sina.com.cn，不按域过滤就会取到别的站那一个的短日期）；③每个平台必须写 `evidence`（level + source），把「这个天数凭什么」记录在案，没依据就写 level 低/无 并说明未找到；④**每个绑定 Cookie 都要过「匿名访问检验」**（`node scripts/probe-anon-cookies.js <平台>`：全新空 profile 只访问一次登录页，凡**匿名就出现**的一律不入列）——这条是 0915 网易号 `NTESwebSI`、微博 `SUB`/`SUBP` 两次假阳性换来的：它们让「从没登录过」的 profile 被判成「有登录态」，卡片于是虚报「登录态失效」并把「取消授权」挂上去；检验是**必要条件不是充分条件**（匿名即有 ⇒ 必须剔除；匿名没有 ≠ 一定是凭证，仍要看 evidence）。⑤**本名单同时是登录判据的正向证据（0916 起）**：`auth-manager/lib/detect-login.js` 要求「页面判据通过 **且** 名单里至少一个 Cookie 存在」才算已登录（读现场实例的实时 Cookie，走 CDP，含会话级）；平台若登录态**不落在 Cookie 里**，必须显式写 `\"cookieGate\": false`（现为 channels / yidian 两个），否则闸门会把真登录态判成未登录。背景=0916 抖音误判：登录页开窗头约 1 秒正文只有营销外壳（0~442 字、无任何登录字样、readyState 已是 complete），旧判据把这一瞬当已登录，卡片于是在扫码页明晃晃摆着时显示「已授权」，而那个 profile 里一条登录凭证都没有（只有 ttwid/passport_csrf_token 等匿名 Cookie）。",
+  "toutiao": {
+    "domains": [
+      "toutiao.com"
+    ],
+    "cookies": [
+      "sessionid",
+      "sid_tt"
+    ],
+    "note": "sessionid/sid_tt 60 天；sid_guard 360 天不绑定（实测 TTL 60.0d）。⚠ 1012 去掉 uid_tt：它是身份 Cookie、服务端把会话作废后仍留在库里，单独命中会让授权中心判「已授权」而发布器照拒（客户机头条「莫名掉授权」的谎报面）。本名单必须 ⊆ platforms/toutiao.v4.js 的 hasSessionCookie，由 test-session-expiry.js 断言。",
+    "evidence": {
+      "level": "中",
+      "source": "字节 sid_guard 声明值是 60/180 天两档（GitHub 抓包样本 Jiepai#21/#23、SocialMediaStreamDownloader#105 会给剩余天数预警）；本机 0914 实测 sessionid=60.0d 与之吻合。mp.toutiao.com 后台本身无公开时长文档",
+      "local": "本机已连续发布使用 16.8 天未掉线（progress.json 08-29~09-14）。1012 客户机实测：jar 里只剩 uid_tt/sessionid 全无时，发布器 live CDP 取 Cookie 判「Cookie 不足」四次（10:50/12:44/12:52/14:19），卡片却报 authorized"
+    }
+  },
+  "baijiahao": {
+    "domains": [
+      "baidu.com"
+    ],
+    "cookies": [
+      "BDUSS",
+      "BDUSS_BFESS",
+      "STOKEN",
+      "PTOKEN"
+    ],
+    "note": "BDUSS/STOKEN 400 天（百度系长寿命登录态，实测 400.0d；同名的 30 天 BDUSS 挂在 .apollo.auto，已被 domains 过滤掉）",
+    "evidence": {
+      "level": "低",
+      "source": "公开资料只能证实「会失效、需重新扫码」（Multi-Publish #1201/#1215 以 appinfo 接口判过期 errno 10001401），400 天这个数字**未找到公开依据**；但本机百度系 BDUSS 实测就是 400 天，且连续 23 天正常发布未掉线",
+      "local": "本机已连续使用 23.0 天（52 篇成功发布），从未掉线"
+    }
+  },
+  "zhihu": {
+    "domains": [
+      "zhihu.com"
+    ],
+    "cookies": [
+      "z_c0"
+    ],
+    "note": "z_c0 180 天是唯一绑定的（d_c0/q_c1 400 天只是设备标识，实测 180.0d）",
+    "evidence": {
+      "level": "低",
+      "source": "社区只有定性说法「登录态会定时失效、高频调用触发验证」（jinzhang-md-publisher#1、zhihu-api#26 等），180 天**未找到公开依据**；另注意知乎 403 多因风控而非过期（RSSHub#20402：cookie 含 z_c0 仍 403）",
+      "local": "本机已连续使用 12.7 天（29 篇成功发布）"
+    }
+  },
+  "csdn": {
+    "domains": [
+      "csdn.net"
+    ],
+    "cookies": [
+      "UserToken",
+      "UserInfo",
+      "UserName",
+      "AU",
+      "p_uid"
+    ],
+    "note": "UserToken 一族 180 天（实测 180.0d）",
+    "evidence": {
+      "level": "无",
+      "source": "**未找到任何可引用依据**（声明天数与实践时长都没有）：公开检索只有 2017/2019 的会话过期报错记录，与 UserToken 有效期无关",
+      "local": "本机已连续使用 24.0 天（56 篇成功发布），是本机使用最久的平台"
+    }
+  },
+  "sohu": {
+    "domains": [
+      "sohu.com"
+    ],
+    "cookies": [
+      "ppinf",
+      "pprdig"
+    ],
+    "note": "ppinf/pprdig 声明 14 天（实测 14.0d）；本机连续使用 22.8 天未掉线→说明平台在访问时会重新下发（日期会往后走），别把它当硬期限；jv/gidinf 400 天不绑定",
+    "evidence": {
+      "level": "低",
+      "source": "未找到时长依据。公开资料只说 v3→v4 认证改由请求头鉴权（sp-cm 头=mp-cv Cookie，Wechatsync#225 作者自述），与有效期无关；pprdig 这个 Cookie 名在公开检索里 0 命中",
+      "local": "本机连续使用 22.8 天（54 篇）——**实测长于其声明的 14 天**，即会续期"
+    }
+  },
+  "weixin": {
+    "domains": [
+      "mp.weixin.qq.com",
+      "weixin.qq.com"
+    ],
+    "cookies": [
+      "slave_sid",
+      "slave_user",
+      "bizuin",
+      "data_bizuin",
+      "data_ticket",
+      "slave_bizuin",
+      "rand_info"
+    ],
+    "note": "会话 Cookie 一族约 6 天（实测 5.96d）；wxuin 400 天不绑定。本机已连续使用 13.9 天未掉线→会随使用续期。公众号是双层会话（页面 Cookie 存活 ≠ 发文接口会话存活），本机实测连发 5 篇量级偶发服务端提前失效——以发布前实测为准",
+    "evidence": {
+      "level": "中",
+      "source": "本机实测 slave_sid 一族 5.96 天；社区项目 wechat-article-exporter 用「会话有效期 4 天」常量（PR #108）——但该上游已因接口关闭停止维护，仅供参照。官方文档只写 API access_token 2 小时，**无网页后台登录时长文档**；官方/社区均未找到「闲置 N 分钟掉线」的依据",
+      "local": "本机连续使用 13.9 天（80 篇成功发布）"
+    }
+  },
+  "netease": {
+    "domains": [
+      "163.com",
+      "mp.163.com"
+    ],
+    "cookies": [
+      "P_INFO"
+    ],
+    "note": "网易号的登录凭证是 `.163.com` 域的 **P_INFO**：0916 实测该账号登录后 profile 里 P_INFO 存在（is_persistent=1、到期 2027-09-16＝约 365 天），而 **NTES_SESS / NTES_YWPT_UID 一条都没有**——它们不是必需项，别当凭证。NTESwebSI 已于 0915 剔除（匿名访问就生成）。⚠ `platforms.js` 早先给网易号标的 `keepAuthWindow: true`（理由是「会话 Cookie、关窗即失效」）**已于 0916 摘掉**：实测关掉 Chrome 再重拉仍是登录态，**发布与存草稿都不需要窗口保持**。",
+    "evidence": {
+      "level": "中",
+      "source": "本机实测：P_INFO 的 expires_utc − creation_utc ≈ 365 天（登录时刻 +1 年）；站点无公开时长文档可引。0915 空 profile 实验：只访问一次 mp.163.com/login.html 只会拿到 NTESwebSI / _antanalysis_s_id / utid / NTES_WEB_FP 等匿名 Cookie，P_INFO 不在其中 ⇒ 「有 NTESwebSI 就是登录态」是假阳性。",
+      "local": "0916 用户重新登录网易号后实读 `profiles/示例企业A/netease/Default/Network/Cookies`（脚本 临时文件/netease_ck_check_0916.py）：user@example.com persistent=1 剩 364 天；user@example.com 会话级（匿名即有，不绑定）。同日端到端实测：冷启动（先杀掉实例）→ 适配器自己拉起 → 正文插图 + 自动封面 → 点发布 → 内容管理出现该篇（审核中→已发布）。"
+    }
+  },
+  "xiaohongshu": {
+    "domains": [
+      "xiaohongshu.com"
+    ],
+    "cookies": [
+      "web_session"
+    ],
+    "note": "web_session 声明 365 天（实测 365.0d）——但小红书风控敏感，实际会不会提前下线没有依据",
+    "evidence": {
+      "level": "低",
+      "source": "365 天**未找到公开依据**。⚠ 特别注意别引用错：MediaCrawler issue #896 里那个 `ttl: 2h` 是第三方工具 SigCLI 的**刷新调度间隔**（且该 issue 是 feature request、非实测），**不是** Cookie 寿命——社区「小红书 cookie 只有几小时」的说法多出自高频采集场景",
+      "local": "该企业未授权（0914 检测为登录态失效）"
+    }
+  },
+  "shunqi": {
+    "domains": [
+      "11467.com"
+    ],
+    "cookies": [
+      "uid",
+      "user_token"
+    ],
+    "note": "登录态靠 uid + user_token **持久 Cookie（各 7 天）**；PHPSESSID 是 1 天的滚动会话，过期后由 user_token 自动重建，故**不作为到期判据**（列了它会永远只显示 1 天）。",
+    "evidence": {
+      "level": "中",
+      "source": "站点自身声明：uid / user_token 的 expires = 登录时刻 + 7 天（本机 Cookies 库明文 expires_utc 读出）。该站会员后台无公开时长文档可引。",
+      "local": "0915 实测订正（推翻 0904/0909 的「内存会话、杀实例即掉线」）：①profile 内 uid/user_token 各剩 7.0 天、is_persistent=1、加密值 70B/103B；②实例**当时并未运行**，用同 profile 重新拉起 → `cp.11467.com/home/personal/index` 标题「会员中心」、正文含「示例企业A有限公司【ID:2564070】黄金会员 2024-10-18 至 2027-07-18」，产品管理页（发布上限 12500/已发布 9913）也免登录 → **重启实例不掉线**。⚠ 仍未验证：我方自动授权流程是否也写入 user_token（0904 那次授权后只剩匿名 PHPSESSID）→ 下次重新授权后复查一次。"
+    }
+  },
+  "bilibili": {
+    "domains": [
+      "bilibili.com"
+    ],
+    "cookies": [
+      "SESSDATA",
+      "bili_jct",
+      "DedeUserID"
+    ],
+    "note": "SESSDATA/bili_jct 180 天（实测 180.0d，且**不会自动滑动续期**——不调 cookie/refresh 就一直是原到期时间），是全平台里依据最硬的一个",
+    "evidence": {
+      "level": "高",
+      "source": "bilibili-API-collect 的 cookie_refresh.md 有真实响应实例：刷新接口 Set-Cookie 的 SESSDATA Expires 比请求时间正好 +180 天，并明确写明「cookie 不会主动刷新，只要不调用刷新接口就不会刷新」。注：原仓库已改 deprecated，读 fork（github.com/rinnein/bilibili-API-collect）",
+      "local": "本机连续使用 8.8 天（8 篇成功发布）"
+    }
+  },
+  "weibo": {
+    "domains": [
+      "weibo.com",
+      "weibo.cn"
+    ],
+    "cookies": [
+      "ALF"
+    ],
+    "note": "ALF 才是带会话过期戳的那个（本机实测 30.0d），也是登录态判定的唯一凭证。⚠ SUB/SUBP 已于 0915 从清单移除——匿名访问检验证明它们**不登录就存在**（见 evidence.local），留下会把匿名 profile 判成「有登录态」；SUBP 另有同名浅水版挂在 .sina.com.cn（7 天）已被 domains 过滤。PC 新设备登录不入受信设备，掉线只能人工重授权",
+    "evidence": {
+      "level": "中",
+      "source": "ALF 的值本身就是 Unix 过期时间戳（本机实测 30.0d）；社区抓包实录里 Sina 通行证域的 ALF 可声明到 365 天（Login_weibo_cookiepool 的 Charles 会话导出）→ **声明值随域/入口不同，以本机 profile 实测为准**；SUB/SUBP 的声明未找到依据",
+      "local": "本机连续使用 4.0 天（示例企业A 7 篇 + 示例企业B 4 篇）。**0915 匿名访问取证**：全新空 profile 只 GET 一次 weibo.com/login.php 就拿到 SUB(157B)/SUBP(119B)——与「报登录态失效」的示例企业E profile 里那两条一模一样；而**两个能正常发文的 profile（示例企业A、示例企业B）都带 ALF**（各 2026-10-10 / 10-11 到期，即登录后 30 天），**示例企业E一个 ALF 都没有** → 证明 ALF 才是凭证、SUB/SUBP 不是。复测：node scripts/probe-anon-cookies.js weibo"
+    }
+  },
+  "kuaishou": {
+    "domains": [
+      "kuaishou.com"
+    ],
+    "cookies": [
+      "kuaishou.server.webday7_st",
+      "kuaishou.server.webday7_ph",
+      "kuaishou.server.web_st",
+      "kuaishou.server.web_ph",
+      "kuaishou.web.cp.api_st",
+      "kuaishou.web.cp.api_ph"
+    ],
+    "note": "kuaishou.server.webday7_* 实测恰好 7.00 天（与命名吻合）是绑定者；web.cp.api_* 15 天不绑定",
+    "evidence": {
+      "level": "中",
+      "source": "本机 0914 经 CDP 实测 webday7_* = 7.00 天整（名字里的 day7 名副其实）；公网只能证实它是登录态 Cookie（creatorhub 的 login.py 注释：新版主站写 webday7_st/旧版 web_st），**7 天的公开依据未找到**",
+      "local": "本机连续使用 2.0 天（7 篇）"
+    }
+  },
+  "douyin": {
+    "domains": [
+      "douyin.com"
+    ],
+    "cookies": [
+      "sessionid",
+      "sid_tt",
+      "uid_tt"
+    ],
+    "note": "待实测：0914 查该 profile 只有 ttwid/passport_csrf_token 等设备与 CSRF Cookie（都不算登录态，故意不入列），当时该号本就未授权——登录后复测落库名与 TTL",
+    "evidence": {
+      "level": "低",
+      "source": "社区个人工具称「Cookie 有效期约 1–7 天」（douyin-spark-auto-renew 的 README，非实测）；sid_guard 的 `hash|签发时间戳|有效期秒数|GMT` 格式**未找到任何源码/文档确认**；游客态 __ac_nonce 是 30 分钟（与登录态无关）",
+      "local": "当前未授权"
+    }
+  },
+  "channels": {
+    "domains": [
+      "channels.weixin.qq.com",
+      "weixin.qq.com"
+    ],
+    "cookies": [
+      "sessionid",
+      "slave_sid",
+      "wxuin"
+    ],
+    "note": "待实测：0914 该 profile 已按用户要求清空（个人号测试授权收回），无数据",
+    "cookieGate": false,
+    "cookieGateWhy": "登录态不落在 Cookie 里（只在 localStorage）→ 凭证闸门对本平台关闭，否则会把真登录态判成未登录",
+    "evidence": {
+      "level": "低",
+      "source": "**未找到任何可引用时长**。已知两点机制：登录态**不落在 Cookie 里**（只在 localStorage，Multi-Publish#1817 实测 cookies=0）、且与 UA 强绑定（social-auto-upload#9：会话绑 UA，不匹配 3 秒被踢回 login 页）→ 本平台很可能永远读不到「到期日」",
+      "local": "未授权（profile 已清空）"
+    }
+  },
+  "yidian": {
+    "domains": [],
+    "cookies": [],
+    "cookieGate": false,
+    "cookieGateWhy": "登录态不落在 Cookie 里（0914 实测只有会话级 DID）；名单为空时闸门本就会自动跳过，这里显式写明便于后人对照",
+    "note": "登录态不落在 Cookie 里（0914 实测该 profile 只有会话级 DID）→ 读不到 Cookie 到期日，只能按「会话建立时间 + 本机实测上限」估算（上限见 platforms.js expectedDays=3）",
+    "evidence": {
+      "level": "中",
+      "source": "登录态机制已确证：页面服务端渲染 window.mpuser，#__val_ 里无 id 即未登录，业务请求靠会话 Cookie 隐式携带（Wechatsync 的 YiDian.js）；本机实测该站只下发会话级 DID（无 Expires）→ **结构上读不到到期日**",
+      "local": "本机 0911 接入 → 0912 首篇正式发布成功 → 0914 检测已掉线，**实测维持 ≤3 天**（故 expectedDays 取 3，是上限不是承诺）"
+    }
+  }
+}

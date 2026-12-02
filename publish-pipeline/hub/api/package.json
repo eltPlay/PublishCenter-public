@@ -1,0 +1,36 @@
+{
+  "name": "@publishcenter/hub-api",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test test/app.test.ts test/legacy.test.ts test/migration.test.ts test/database.test.ts test/member-access.test.ts test/content-assets.test.ts test/media-assets.test.ts test/account-groups.test.ts test/legacy-index.test.ts test/worker-control.test.ts test/worker-agent.test.ts test/worker-admin.test.ts test/worker-binding.test.ts test/worker-long-poll.test.ts test/worker-staging.test.ts test/tenant_a-shunqi-dry-run.test.ts test/shunqi-route.test.ts test/shunqi-fill-publish.test.ts test/reauth-relay.test.ts test/risk-tickets.test.ts test/remote-session.test.ts test/remote-data.test.ts",
+    "test:smoke": "tsx test/runtime-smoke.ts",
+    "test:phase3-staging": "tsx --test test/worker-staging.test.ts",
+    "test:tenant_a-dry-run": "tsx --test test/tenant_a-shunqi-dry-run.test.ts",
+    "test:database-smoke": "tsx test/database-smoke.ts",
+    "db:migrate": "tsx src/migrate-cli.ts",
+    "db:import": "tsx src/import-database.ts",
+    "create-user:db": "tsx src/create-user-database.ts",
+    "import:legacy": "tsx src/import-legacy.ts",
+    "create-user": "tsx src/create-user.ts",
+    "worker:control": "tsx src/worker-control-cli.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/static": "^10.1.11",
+    "fastify": "^5.6.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@types/node": "^24.10.1",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

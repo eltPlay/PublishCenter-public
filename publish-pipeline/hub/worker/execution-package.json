@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "package_id": "hub-readonly-content",
+  "package_version": "1.2.35",
+  "gate_schema_version": 1,
+  "capabilities": [
+    "content.validate"
+  ],
+  "external_side_effects": false,
+  "rule_pack": {
+    "id": "core.content.integrity",
+    "version": "1.0.0",
+    "description": "基础技术检查，不代表任何平台的发布门禁已通过",
+    "rules": [
+      {
+        "id": "title.required",
+        "kind": "required",
+        "field": "title",
+        "severity": "BLOCKER",
+        "message": "标题不能为空"
+      },
+      {
+        "id": "title.max_length",
+        "kind": "max_length",
+        "field": "title",
+        "limit": 200,
+        "severity": "BLOCKER",
+        "message": "标题不能超过 200 个字符"
+      },
+      {
+        "id": "content.required",
+        "kind": "required",
+        "field": "content",
+        "severity": "BLOCKER",
+        "message": "正文不能为空"
+      },
+      {
+        "id": "content.max_length",
+        "kind": "max_length",
+        "field": "content",
+        "limit": 1000000,
+        "severity": "BLOCKER",
+        "message": "正文超过基础检查上限"
+      },
+      {
+        "id": "content.no_control_characters",
+        "kind": "no_control_characters",
+        "field": "content",
+        "severity": "BLOCKER",
+        "message": "正文包含不可见控制字符，请清理后再检查"
+      }
+    ]
+  }
+}

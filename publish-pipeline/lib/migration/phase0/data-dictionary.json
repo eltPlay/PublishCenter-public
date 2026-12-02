@@ -1,0 +1,55 @@
+{
+  "schema_version": "0.1.0",
+  "purpose": "Phase 0 逻辑数据字典；不是可直接执行的 PostgreSQL DDL。字段类型在 Phase 1 结合迁移样本冻结。",
+  "field_types": {
+    "id": "服务端生成的 UUID/ULID 字符串",
+    "text": "UTF-8 文本",
+    "jsonb": "带 JSON Schema 约束的结构化数据",
+    "timestamptz": "带时区时间戳",
+    "version": "单调递增整数或不可变版本号"
+  },
+  "entities": [
+    {"name":"users","primary_key":"user_id","fields":[{"name":"user_id","type":"id","required":true},{"name":"login_name","type":"text","required":true},{"name":"display_name","type":"text","required":true},{"name":"status","type":"text","required":true},{"name":"created_at","type":"timestamptz","required":true}]},
+    {"name":"user_tenant_scopes","primary_key":"scope_id","fields":[{"name":"scope_id","type":"id","required":true},{"name":"user_id","type":"id","required":true},{"name":"tenant_id","type":"id","required":true},{"name":"role","type":"text","required":true},{"name":"permissions","type":"jsonb","required":true}]},
+    {"name":"tenants","primary_key":"tenant_id","fields":[{"name":"tenant_id","type":"id","required":true},{"name":"canonical_name","type":"text","required":true},{"name":"environment","type":"text","required":true},{"name":"status","type":"text","required":true},{"name":"settings","type":"jsonb","required":true}]},
+    {"name":"channel_accounts","primary_key":"channel_account_id","fields":[{"name":"channel_account_id","type":"id","required":true},{"name":"tenant_id","type":"id","required":true},{"name":"platform_id","type":"text","required":true},{"name":"external_account_alias","type":"text","required":true},{"name":"home_worker_id","type":"id","required":false},{"name":"status","type":"text","required":true}]},
+    {"name":"articles","primary_key":"article_id","fields":[{"name":"article_id","type":"id","required":true},{"name":"tenant_id","type":"id","required":true},{"name":"current_revision_id","type":"id","required":true},{"name":"lifecycle_state","type":"text","required":true},{"name":"created_by","type":"id","required":true}]},
+    {"name":"article_revisions","primary_key":"revision_id","fields":[{"name":"revision_id","type":"id","required":true},{"name":"article_id","type":"id","required":true},{"name":"revision_no","type":"version","required":true},{"name":"title","type":"text","required":true},{"name":"body","type":"text","required":true},{"name":"content_hash","type":"text","required":true},{"name":"rule_bundle_version","type":"text","required":true}]},
+    {"name":"assets","primary_key":"asset_id","fields":[{"name":"asset_id","type":"id","required":true},{"name":"tenant_id","type":"id","required":true},{"name":"sha256","type":"text","required":true},{"name":"storage_uri","type":"text","required":true},{"name":"media_type","type":"text","required":true},{"name":"tags","type":"jsonb","required":true}]},
+    {"name":"rule_bundles","primary_key":"rule_bundle_version","fields":[{"name":"rule_bundle_version","type":"text","required":true},{"name":"source_revision","type":"text","required":true},{"name":"content_hash","type":"text","required":true},{"name":"validation_report","type":"jsonb","required":true},{"name":"released_at","type":"timestamptz","required":true}]},
+    {"name":"workflow_versions","primary_key":"workflow_version_id","fields":[{"name":"workflow_version_id","type":"id","required":true},{"name":"workflow_id","type":"text","required":true},{"name":"version","type":"version","required":true},{"name":"definition","type":"jsonb","required":true},{"name":"rule_bundle_version","type":"text","required":true}]},
+    {"name":"schedules","primary_key":"schedule_id","fields":[{"name":"schedule_id","type":"id","required":true},{"name":"tenant_id","type":"id","required":true},{"name":"workflow_version_id","type":"id","required":true},{"name":"timezone","type":"text","required":true},{"name":"rrule","type":"text","required":true},{"name":"misfire_policy","type":"text","required":true},{"name":"enabled","type":"boolean","required":true}]},
+    {"name":"jobs","primary_key":"job_id","fields":[{"name":"job_id","type":"id","required":true},{"name":"tenant_id","type":"id","required":true},{"name":"job_type","type":"text","required":true},{"name":"state","type":"text","required":true},{"name":"idempotency_key","type":"text","required":true},{"name":"input_manifest","type":"jsonb","required":true},{"name":"attempt","type":"version","required":true}]},
+    {"name":"job_leases","primary_key":"job_id","fields":[{"name":"job_id","type":"id","required":true},{"name":"worker_id","type":"id","required":true},{"name":"lease_token","type":"text","required":true},{"name":"leased_until","type":"timestamptz","required":true},{"name":"heartbeat_at","type":"timestamptz","required":true}]},
+    {"name":"publish_intents","primary_key":"intent_id","fields":[{"name":"intent_id","type":"id","required":true},{"name":"tenant_id","type":"id","required":true},{"name":"revision_id","type":"id","required":true},{"name":"channel_account_id","type":"id","required":true},{"name":"mode","type":"text","required":true},{"name":"state","type":"text","required":true},{"name":"idempotency_key","type":"text","required":true},{"name":"republish_of","type":"id","required":false}]},
+    {"name":"publish_attempts","primary_key":"attempt_id","fields":[{"name":"attempt_id","type":"id","required":true},{"name":"intent_id","type":"id","required":true},{"name":"worker_id","type":"id","required":true},{"name":"attempt_no","type":"version","required":true},{"name":"submission_stage","type":"text","required":true},{"name":"external_id","type":"text","required":false},{"name":"external_url","type":"text","required":false},{"name":"evidence_manifest","type":"jsonb","required":true}]},
+    {"name":"workers","primary_key":"worker_id","fields":[{"name":"worker_id","type":"id","required":true},{"name":"worker_version","type":"text","required":true},{"name":"capabilities","type":"jsonb","required":true},{"name":"max_concurrency","type":"integer","required":true},{"name":"state","type":"text","required":true},{"name":"last_heartbeat_at","type":"timestamptz","required":true}]},
+    {"name":"job_events","primary_key":"event_id","fields":[{"name":"event_id","type":"id","required":true},{"name":"job_id","type":"id","required":true},{"name":"seq","type":"version","required":true},{"name":"event_type","type":"text","required":true},{"name":"occurred_at","type":"timestamptz","required":true},{"name":"payload","type":"jsonb","required":true}]},
+    {"name":"delivery_items","primary_key":"delivery_item_id","fields":[{"name":"delivery_item_id","type":"id","required":true},{"name":"intent_id","type":"id","required":true},{"name":"external_url","type":"text","required":false},{"name":"visitor_visible","type":"boolean","required":false},{"name":"verified_at","type":"timestamptz","required":false},{"name":"evidence_manifest","type":"jsonb","required":true}]},
+    {"name":"audit_logs","primary_key":"audit_id","fields":[{"name":"audit_id","type":"id","required":true},{"name":"actor_user_id","type":"id","required":false},{"name":"tenant_id","type":"id","required":false},{"name":"action","type":"text","required":true},{"name":"object_type","type":"text","required":true},{"name":"object_id","type":"text","required":true},{"name":"occurred_at","type":"timestamptz","required":true},{"name":"detail","type":"jsonb","required":true}]}
+  ],
+  "legacy_mappings": [
+    {"source":"publish-pipeline/auth-manager/enterprises.json","kind":"json","target_entities":["tenants","channel_accounts"],"classification":"internal","migration_policy":"transform","notes":"兼容字符串或对象列表；active 改为用户偏好，portOffset 不再是业务身份。"},
+    {"source":"publish-pipeline/auth-manager/client-scope.json","kind":"json","target_entities":["channel_accounts","workers"],"classification":"internal","migration_policy":"transform","notes":"静态承接关系转为 home worker；在线互斥改由 job lease 承担。"},
+    {"source":"publish-pipeline/config.json","kind":"json","target_entities":["workers"],"classification":"internal","migration_policy":"select_safe_keys","notes":"仅迁移 headless、回收、角色等非密钥配置；本机端口保留在 Worker。"},
+    {"source":"publish-pipeline/progress.json","kind":"json","target_entities":["publish_intents","publish_attempts","delivery_items"],"classification":"confidential","migration_policy":"transform_terminal_snapshot","notes":"只导入最新状态和历史证据；旧键先安全映射后再导入，不重新执行。"},
+    {"source":"publish-pipeline/auth-state/publish-feed.jsonl","kind":"jsonl","target_entities":["job_events","publish_attempts"],"classification":"confidential","migration_policy":"select_safe_fields","notes":"保留步骤、时间、平台和状态；正文、完整 URL 与错误详情按权限单独迁移。"},
+    {"source":"publish-pipeline/auth-state","kind":"json_files","target_entities":["channel_accounts"],"classification":"secret","migration_policy":"metadata_only","notes":"只导入授权健康元数据；Cookie 值和可重放会话不进入控制面数据库。"},
+    {"source":"publish-pipeline/profiles","kind":"browser_profiles","target_entities":[],"classification":"secret","migration_policy":"reauthorize_no_import","notes":"保留在 home worker；换机走重新授权，不做集中共享。"},
+    {"source":"publish-pipeline/input","kind":"json_files","target_entities":["articles","article_revisions","jobs"],"classification":"confidential","migration_policy":"file_and_hash_import","notes":"保留原文件哈希；批次项与历史任务分开，不把所有历史项重新排队。"},
+    {"source":"publish-pipeline/out","kind":"reports_and_logs","target_entities":["job_events","delivery_items","audit_logs"],"classification":"confidential","migration_policy":"evidence_manifest","notes":"原文件进入证据存储，数据库保存索引与哈希。"},
+    {"source":"publish-pipeline/cron","kind":"taskbooks_and_prompts","target_entities":["workflow_versions","schedules"],"classification":"internal","migration_policy":"manual_compile_review","notes":"逐条转成工作流和计划，不直接把 Markdown 当可执行 API。"},
+    {"source":"产物库/文档","kind":"documents","target_entities":["articles","article_revisions","delivery_items"],"classification":"confidential","migration_policy":"object_store_and_index","notes":"原文件集中保存；文档类型、租户和日期经样本验证后再批量映射。"},
+    {"source":"知识库","kind":"knowledge_documents","target_entities":["assets"],"classification":"confidential","migration_policy":"object_store_and_index","notes":"原文不进入任务日志；检索索引与原始文件分离。"},
+    {"source":"企业配图","kind":"image_files","target_entities":["assets"],"classification":"confidential","migration_policy":"hash_and_tag_import","notes":"按哈希去重，保留归属、标签、禁用平台与一次性素材规则。"},
+    {"source":"规范","kind":"rule_documents","target_entities":["rule_bundles"],"classification":"internal","migration_policy":"git_release_bundle","notes":"继续 Git 审查与机器校验，运行时只引用已发布版本。"},
+    {"source":"publish-pipeline/scripts/deploy_http_server.js","kind":"client_sync_service","target_entities":["workers"],"classification":"internal","migration_policy":"read_only_inventory","notes":"用于读取现有客户机文件通道与回执语义；新控制面不沿用 Git bundle 作为业务数据库。"}
+  ],
+  "migration_invariants": [
+    "不长期双写 JSON 与 PostgreSQL",
+    "导入历史状态不触发任何真实发布或付费建单",
+    "浏览器 Cookie、口令、令牌和 profiles 不进入基线快照",
+    "所有外部结果先记 UNKNOWN 再对账，禁止因迁移或重启盲目重发",
+    "租户别名和 environment 必须显式映射，无法确认的记录进入人工队列"
+  ]
+}

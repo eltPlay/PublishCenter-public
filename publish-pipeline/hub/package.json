@@ -1,0 +1,27 @@
+{
+  "name": "publishcenter-phase3-hub",
+  "version": "0.3.0",
+  "private": true,
+  "workspaces": [
+    "api",
+    "web",
+    "worker"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @publishcenter/hub-api",
+    "dev:web": "npm run dev -w @publishcenter/hub-web",
+    "build": "npm run build -w @publishcenter/hub-api && npm run build -w @publishcenter/hub-web && npm run build -w @publishcenter/hub-worker",
+    "typecheck": "npm run typecheck -w @publishcenter/hub-api && npm run typecheck -w @publishcenter/hub-web && npm run typecheck -w @publishcenter/hub-worker",
+    "test": "npm test -w @publishcenter/hub-api",
+    "import:legacy": "npm run import:legacy -w @publishcenter/hub-api --",
+    "create-user": "npm run create-user -w @publishcenter/hub-api --",
+    "db:migrate": "npm run db:migrate -w @publishcenter/hub-api",
+    "db:import": "npm run db:import -w @publishcenter/hub-api --",
+    "create-user:db": "npm run create-user:db -w @publishcenter/hub-api --",
+    "worker:control": "npm run worker:control -w @publishcenter/hub-api --",
+    "worker": "node worker/dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

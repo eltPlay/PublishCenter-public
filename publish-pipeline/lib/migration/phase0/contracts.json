@@ -1,0 +1,117 @@
+{
+  "contract_version": "0.1.0",
+  "dialect": "https://json-schema.org/draft/2020-12/schema",
+  "notes": [
+    "这些是 Phase 0 的线格式契约，尚未替代任何现行发布接口。",
+    "Worker 事件不得携带 password、cookie、set-cookie、authorization、token、secret 等秘密字段。",
+    "提交后的 UNKNOWN 必须先对账，不得由调度器直接重试。"
+  ],
+  "schemas": {
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schedule_id","tenant_id","workflow_id","workflow_version","content_revision_id","channel_account_ids","timezone","rrule","next_run_at","misfire_policy","enabled"],
+      "properties": {
+        "schedule_id":{"type":"string","minLength":3},
+        "tenant_id":{"type":"string","minLength":3},
+        "workflow_id":{"type":"string","minLength":3},
+        "workflow_version":{"type":"integer","minimum":1},
+        "content_revision_id":{"type":"string","minLength":3},
+        "channel_account_ids":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":3}},
+        "timezone":{"type":"string","minLength":3},
+        "rrule":{"type":"string","minLength":5},
+        "next_run_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+        "misfire_policy":{"enum":["RUN_ONCE","SKIP","REQUIRE_HUMAN"]},
+        "enabled":{"type":"boolean"}
+      },
+      "examples":[{"schedule_id":"sch_demo","tenant_id":"tenant_demo","workflow_id":"social_publish","workflow_version":1,"content_revision_id":"rev_demo","channel_account_ids":["channel_demo"],"timezone":"Asia/Shanghai","rrule":"FREQ=DAILY;BYHOUR=6;BYMINUTE=0","next_run_at":"2026-11-18T22:00:00Z","misfire_policy":"REQUIRE_HUMAN","enabled":true}]
+    },
+    "job": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["job_id","schedule_instance_id","tenant_id","job_type","state","idempotency_key","rule_bundle_version","content_revision_id","attempt","planned_at","created_at"],
+      "properties":{
+        "job_id":{"type":"string","minLength":3},
+        "schedule_instance_id":{"type":["string","null"],"minLength":3},
+        "tenant_id":{"type":"string","minLength":3},
+        "job_type":{"type":"string","minLength":3},
+        "state":{"enum":["PENDING","LEASED","RUNNING","SUCCEEDED","RETRYABLE_FAILED","NEEDS_AUTH","NEEDS_CAPTCHA","NEEDS_HUMAN","UNKNOWN","RECONCILING","CANCELLED"]},
+        "idempotency_key":{"type":"string","minLength":8},
+        "rule_bundle_version":{"type":"string","minLength":3},
+        "content_revision_id":{"type":"string","minLength":3},
+        "attempt":{"type":"integer","minimum":0},
+        "planned_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+        "created_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"}
+      },
+      "examples":[{"job_id":"job_demo","schedule_instance_id":"si_demo","tenant_id":"tenant_demo","job_type":"social.publish","state":"PENDING","idempotency_key":"schedule_demo_20261118","rule_bundle_version":"rules_20261117_1","content_revision_id":"rev_demo","attempt":0,"planned_at":"2026-11-18T22:00:00Z","created_at":"2026-11-17T10:00:00Z"}]
+    },
+    "publish_intent": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["intent_id","job_id","tenant_id","article_revision_id","channel_account_id","mode","state","idempotency_key","republish_of","created_by","created_at"],
+      "properties":{
+        "intent_id":{"type":"string","minLength":3},
+        "job_id":{"type":"string","minLength":3},
+        "tenant_id":{"type":"string","minLength":3},
+        "article_revision_id":{"type":"string","minLength":3},
+        "channel_account_id":{"type":"string","minLength":3},
+        "mode":{"enum":["DRAFT","PUBLISH"]},
+        "state":{"enum":["PENDING","LEASED","RUNNING","SUCCEEDED","RETRYABLE_FAILED","NEEDS_AUTH","NEEDS_CAPTCHA","NEEDS_HUMAN","UNKNOWN","RECONCILING","CANCELLED"]},
+        "idempotency_key":{"type":"string","minLength":8},
+        "republish_of":{"type":["string","null"],"minLength":3},
+        "created_by":{"type":"string","minLength":3},
+        "created_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"}
+      },
+      "examples":[{"intent_id":"intent_demo","job_id":"job_demo","tenant_id":"tenant_demo","article_revision_id":"rev_demo","channel_account_id":"channel_demo","mode":"DRAFT","state":"PENDING","idempotency_key":"intent_demo_revision_1","republish_of":null,"created_by":"user_demo","created_at":"2026-11-17T10:00:00Z"}]
+    },
+    "publish_attempt": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["attempt_id","intent_id","worker_id","attempt_no","state","submission_stage","started_at","ended_at","external_id","external_url","error_code"],
+      "properties":{
+        "attempt_id":{"type":"string","minLength":3},
+        "intent_id":{"type":"string","minLength":3},
+        "worker_id":{"type":"string","minLength":3},
+        "attempt_no":{"type":"integer","minimum":1},
+        "state":{"enum":["RUNNING","SUCCEEDED","RETRYABLE_FAILED","NEEDS_HUMAN","UNKNOWN","RECONCILING","CANCELLED"]},
+        "submission_stage":{"enum":["NOT_STARTED","BEFORE_SUBMIT","SUBMITTING","AFTER_SUBMIT","RECONCILED"]},
+        "started_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+        "ended_at":{"type":["string","null"],"pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+        "external_id":{"type":["string","null"]},
+        "external_url":{"type":["string","null"]},
+        "error_code":{"type":["string","null"]}
+      },
+      "examples":[{"attempt_id":"attempt_demo","intent_id":"intent_demo","worker_id":"worker_demo","attempt_no":1,"state":"UNKNOWN","submission_stage":"AFTER_SUBMIT","started_at":"2026-11-17T10:00:00Z","ended_at":"2026-11-17T10:01:00Z","external_id":null,"external_url":null,"error_code":"SUBMIT_OUTCOME_UNKNOWN"}]
+    },
+    "worker": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["worker_id","worker_version","capabilities","max_concurrency","state","last_heartbeat_at"],
+      "properties":{
+        "worker_id":{"type":"string","minLength":3},
+        "worker_version":{"type":"string","minLength":3},
+        "capabilities":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":2}},
+        "max_concurrency":{"type":"integer","minimum":1},
+        "state":{"enum":["OFFLINE","IDLE","BUSY","DRAINING","UPDATING","DISABLED"]},
+        "last_heartbeat_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"}
+      },
+      "examples":[{"worker_id":"worker_demo","worker_version":"0.1.0","capabilities":["browser","social.publish"],"max_concurrency":3,"state":"IDLE","last_heartbeat_at":"2026-11-17T10:00:00Z"}]
+    },
+    "worker_event": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["event_id","worker_id","job_id","intent_id","seq","event_type","occurred_at","payload"],
+      "properties":{
+        "event_id":{"type":"string","minLength":3},
+        "worker_id":{"type":"string","minLength":3},
+        "job_id":{"type":"string","minLength":3},
+        "intent_id":{"type":["string","null"],"minLength":3},
+        "seq":{"type":"integer","minimum":1},
+        "event_type":{"enum":["JOB_LEASED","JOB_STARTED","JOB_PROGRESS","ATTEMPT_UNKNOWN","JOB_SUCCEEDED","JOB_FAILED","HEARTBEAT"]},
+        "occurred_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+        "payload":{"type":"object"}
+      },
+      "examples":[{"event_id":"event_demo","worker_id":"worker_demo","job_id":"job_demo","intent_id":"intent_demo","seq":1,"event_type":"ATTEMPT_UNKNOWN","occurred_at":"2026-11-17T10:01:00Z","payload":{"reason_code":"SUBMIT_OUTCOME_UNKNOWN","reconcile_required":true}}]
+    }
+  }
+}

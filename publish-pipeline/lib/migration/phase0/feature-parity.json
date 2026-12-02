@@ -1,0 +1,55 @@
+{
+  "schema_version": "0.1.0",
+  "captured_for": "PublishCenter Hub Phase 0",
+  "runtime_validation": "not_run",
+  "adapter_contract": {
+    "signature": "publish(page, item, cfg, log, outDir, opts)",
+    "optional_probe_signature": "probe(page, log)",
+    "result_fields": ["url", "articleId", "mode", "api"],
+    "preservation": "现有适配器由 Worker 兼容层加载；Phase 0 不执行 publish 或 probe。"
+  },
+  "platforms": [
+    {"id":"baijiahao","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/baijiahao.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"bilibili","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/bilibili.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"channels","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/channels.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","manual_group_boundary","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"csdn","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/csdn.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"douyin","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/douyin.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"kuaishou","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/kuaishou.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"netease","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/netease.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"shunqi","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/shunqi.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","product_content_fixture","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"sohu","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/sohu.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"toutiao","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/toutiao.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"weibo","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/weibo.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"weixin","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/weixin.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"xiaohongshu","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/xiaohongshu.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"yidian","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/yidian.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]},
+    {"id":"zhihu","kind":"social_platform","transport":"browser","current_entry":"publish-pipeline/platforms/zhihu.v4.js","target_job":"social.publish","acceptance":["registry_load","publish_signature","probe_signature","draft_dry_run","authorized_fixture_publish","delivery_reconcile"]}
+  ],
+  "workflows": [
+    {"id":"content.night","current_entry":"publish-pipeline/cron/daily-night.taskbook.md","target_job":"workflow.night","preserved_outputs":["articles","assets","batch_payloads","manifests","rule_results"],"acceptance":["same_input_golden_diff","rule_bundle_pinned","human_approval_recorded"]},
+    {"id":"publishing.morning","current_entry":"publish-pipeline/cron/daily-morning.taskbook.md","target_job":"workflow.morning","preserved_outputs":["auth_states","imports","media_orders","publish_results","daily_report"],"acceptance":["single_lane_owner","resume_after_lease_loss","daily_report_parity"]},
+    {"id":"tenant_f.selfmedia.create","current_entry":"publish-pipeline/cron/tenant_f-selfmedia-create.taskbook.md","target_job":"content.generate","preserved_outputs":["articles","assets","plan"],"acceptance":["tenant_alias_guard","topic_dedup","content_rule_gates"]},
+    {"id":"tenant_f.selfmedia.publish","current_entry":"publish-pipeline/cron/tenant_f-selfmedia-publish.taskbook.md","target_job":"social.publish_batch","preserved_outputs":["publish_results","run_log","daily_report"],"acceptance":["tenant_alias_guard","one_complete_then_block","manual_recovery_preserved"]},
+    {"id":"geo.import","current_entry":".workbuddy/skills/geo-article-publish/scripts/backend_manual_import.js","target_job":"geo.import","preserved_outputs":["external_article_ids","readback_counts","ownership_evidence"],"acceptance":["tenant_gate","skip_existing","title_body_image_readback"]},
+    {"id":"geo.media_order","current_entry":".workbuddy/skills/geo-article-publish/scripts/media_batch_publish.js","target_job":"media.order","preserved_outputs":["orders","quoted_amounts","selection_evidence"],"acceptance":["paid_action_permission","active_order_dedup","price_quota_cooldown_gates","no_blind_retry"]},
+    {"id":"geo.tenant_f","current_entry":".workbuddy/skills/geo-article-publish/scripts/tenant_f_geo_publish.js","target_job":"geo.tenant_f","preserved_outputs":["external_article_ids","orders","media_prices"],"acceptance":["separate_backend_contract","image_upload_readback","paid_action_permission"]},
+    {"id":"official_site.http","current_entry":"publish-pipeline/sites/official-site/publish.js","target_job":"official_site.publish","preserved_outputs":["created_article","site_publish_status","progress"],"acceptance":["http_session_guard","image_upload","whole_site_publish_poll","done_skip"]},
+    {"id":"official_site.geo","current_entry":".workbuddy/skills/geo-article-generator/scripts/create_website_content.js","target_job":"official_site.geo_publish","preserved_outputs":["website_report","batch_progress","pending_publish"],"acceptance":["content_validation","draft_publish_mode_split","publish_only_recovery"]},
+    {"id":"auth.center","current_entry":"publish-pipeline/auth-manager/server.js","target_job":"channel.authorize","preserved_outputs":["channel_session_states","screenshots","instance_health"],"acceptance":["no_raw_cookie_in_db","home_worker_binding","interactive_handoff","cancel_owned_job"]},
+    {"id":"delivery.report","current_entry":"publish-pipeline/scripts/delivery_report.js","target_job":"delivery.report","preserved_outputs":["plan_items","execution_items","verification_items","delivery_items"],"acceptance":["four_way_trace","visitor_visibility","legacy_markdown_parity"]},
+    {"id":"delivery.links","current_entry":"publish-pipeline/scripts/collect_links.py","target_job":"delivery.links","preserved_outputs":["bare_url_list","link_table"],"acceptance":["source_filter","platform_filter","dedup","legacy_output_parity"]},
+    {"id":"client.sync","current_entry":"publish-pipeline/scripts/deploy_http_server.js","target_job":"legacy.sync_retire","preserved_outputs":["machine_receipts","git_bundles","run_logs"],"acceptance":["read_only_import","no_git_runtime_truth_in_target","retire_only_after_restore_drill"]},
+    {"id":"release.update","current_entry":"publish-pipeline/scripts/make_update_package.py","target_job":"worker.release","preserved_outputs":["signed_release_manifest","worker_version","rollback_evidence"],"acceptance":["canary","drain_before_restart","profile_preserved","offline_catchup"]},
+    {"id":"rules.content","current_entry":"publish-pipeline/scripts/md2batch.py","target_job":"content.transform","preserved_outputs":["platform_batches","content_gate_results"],"acceptance":["same_source_same_output","redline_reject","enterprise_tail_guard"]},
+    {"id":"rules.images","current_entry":"publish-pipeline/lib/image-match.js","target_job":"asset.select","preserved_outputs":["image_sequence","tag_evidence","usage_evidence"],"acceptance":["tenant_isolation","disabled_platform","single_use_exclusion","fail_closed"]},
+    {"id":"ops.selfcheck","current_entry":"runtime/selfcheck.js","target_job":"worker.preflight","preserved_outputs":["check_results","blocking_errors","warnings"],"acceptance":["legacy_checks_reused","result_attributed_to_worker","blocking_gate_before_job"]}
+  ],
+  "deferred_verifications": [
+    "真实平台授权、草稿与发布未在 Phase 0 执行",
+    "媒体付费建单未在 Phase 0 执行",
+    "访客可见性与公开链接回读未在 Phase 0 执行",
+    "多 Worker 并发租约与断线恢复属于 Phase 3 验收",
+    "交互式扫码和验证码远程接管属于 Phase 4 验收",
+    "性能与容量测试尚未执行"
+  ]
+}
